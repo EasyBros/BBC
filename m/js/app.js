@@ -22,6 +22,7 @@ const ROUTES = {
 const host = document.querySelector('#m-content');
 const titleEl = document.querySelector('#m-title');
 let data = null;
+let currentSeason = null;
 let booted = false;
 let renderToken = 0;
 
@@ -65,7 +66,7 @@ async function render() {
     const view = await ROUTES[key].load();
     if (token !== renderToken) return; // 그 사이 다른 탭으로 이동함
     host.replaceChildren();
-    view.render(host, { data, toast, reload });
+    view.render(host, { data, toast, reload, season: currentSeason });
     window.scrollTo(0, 0);
   } catch (error) {
     if (token !== renderToken) return;
@@ -86,6 +87,7 @@ function applySeason() {
   const season = stored && stored !== 'all'
     ? seasons.find((row) => String(row.id) === stored)
     : seasons.find((row) => row.start_date <= todayText && row.end_date >= todayText);
+  currentSeason = season || null;
   document.body.className = document.body.className.replace(/\bseason-\w+/g, '').trim();
   if (season?.kind) document.body.classList.add(`season-${season.kind}`);
 }

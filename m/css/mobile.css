@@ -78,3 +78,24 @@ input, select, textarea { font-size:16px; } /* iOS 자동 확대 방지 */
 .m-sheet-msg { margin:4px 0 16px; font-size:17px; }
 .m-sheet-actions { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; margin-top:12px; }
 .m-search { width:100%; }
+
+/* ---- 홈 / 랭킹 / 하이라이트 ---- */
+.m-chiprow { display:flex; gap:8px; margin-bottom:10px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+.m-chiprow::-webkit-scrollbar { display:none; }
+.m-chiprow .m-chip { flex:0 0 auto; }
+.m-chip.on-sel { color:#fff; background:var(--primary); border-color:var(--primary); font-weight:700; }
+.m-rank { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--border); }
+.m-rank:first-of-type { border-top:0; }
+.m-rk { min-width:28px; color:var(--muted); font-size:15px; font-weight:800; text-align:center; }
+.m-rank.top .m-rk { color:var(--primary); font-size:18px; }
+.m-rname { flex:1; min-width:0; display:grid; }
+.m-rname b { font-size:17px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.m-rname small { color:var(--muted); font-size:12px; }
+.m-rval { font-size:20px; font-weight:800; white-space:nowrap; }
+.m-hl { display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:6px; -webkit-overflow-scrolling:touch; }
+.m-hl-card { flex:0 0 78%; max-width:280px; scroll-snap-align:start; padding:14px; background:var(--bg); border:1px solid var(--border); border-radius:12px; }
+.m-hl-card h3 { margin:0 0 8px; font-size:15px; font-weight:800; color:var(--primary); }
+.m-hl-row { display:flex; justify-content:space-between; gap:8px; padding:4px 0; font-size:15px; }
+.m-hl-row b { white-space:nowrap; }
+.m-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+.m-actions .btn { min-height:48px; display:flex; align-items:center; justify-content:center; }
