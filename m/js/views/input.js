@@ -33,7 +33,7 @@ export function render(host, ctx) {
 
   const slotBtn = (k) => {
     const m = member(st.pick[k]);
-    return `<button type="button" class="m-slot${m ? '' : ' empty'}" data-slot="${k}">${m ? esc(m.name) : '선수 선택'}</button>`;
+    return `<button type="button" class="m-slot${m ? '' : ' empty'}" data-team="${k[0]}">${m ? esc(m.name) : '선수 선택'}</button>`;
   };
   const team = (k, label) => `<div class="m-team"><h2 class="m-h">${label}</h2>
     <div class="m-slots">${slotBtn(k + '1')}${slotBtn(k + '2')}</div>
@@ -72,32 +72,50 @@ export function render(host, ctx) {
     refreshSave();
   }
 
-  function pickPlayer(slot) {
-    const used = new Set(SLOTS.filter((k) => k !== slot).map((k) => st.pick[k]).filter(Boolean));
+  // 팀 단위 선택: 한 번에 2명을 고른다. 두 번째를 고르면 시트가 닫히고, B팀이 비어 있으면 이어서 열린다.
+  function pickTeam(team) {
+    const keys = [`${team}1`, `${team}2`];
+    const otherIds = new Set(SLOTS.filter((k) => !keys.includes(k)).map((k) => st.pick[k]).filter(Boolean));
+    let chosen = keys.map((k) => st.pick[k]).filter(Boolean);
     const s = session();
     const present = new Set(data.attendance.filter((r) => s && r.session_id === s.id).map((r) => r.member_id));
     const members = data.members.filter((m) => m.is_active !== false)
       .sort((x, y) => (present.has(y.id) - present.has(x.id)) || String(x.name).localeCompare(String(y.name), 'ko'));
-    const chips = members.map((m) => `<button type="button" class="m-chip lg${present.has(m.id) ? ' on' : ''}" data-id="${m.id}" data-q="${esc(`${m.name} ${m.nickname || ''}`.toLowerCase())}"${used.has(m.id) ? ' disabled' : ''}>${esc(m.name)}</button>`).join('');
-    const label = slot[0] === 'a' ? 'A팀' : 'B팀';
-    const { el, close } = openSheet(`<h3 class="m-sheet-title">${label} 선수 선택</h3>
+    const chips = members.map((m) => `<button type="button" class="m-chip lg${present.has(m.id) ? ' on' : ''}" data-id="${m.id}" data-q="${esc(`${m.name} ${m.nickname || ''}`.toLowerCase())}"${otherIds.has(m.id) ? ' disabled' : ''}>${esc(m.name)}</button>`).join('');
+    const label = team === 'a' ? 'A팀' : 'B팀';
+    let closedByApply = false;
+    const apply = () => {
+      if (closedByApply) return;
+      closedByApply = true;
+      keys.forEach((k, i) => { st.pick[k] = chosen[i] || 0; });
+      draw();
+      if (chosen.length === 2 && team === 'a' && !(st.pick.b1 && st.pick.b2)) pickTeam('b');
+    };
+    const { el, close } = openSheet(`<h3 class="m-sheet-title">${label} 선수 2명 선택</h3>
+      <p class="m-hint" data-count></p>
       <input class="m-search" type="search" placeholder="이름 검색" aria-label="이름 검색">
       <div class="m-chips">${chips || '<p class="m-empty-text">멤버가 없습니다. 더보기에서 멤버를 추가하세요.</p>'}</div>
       ${present.size ? '<p class="m-hint">● 표시는 오늘 출석한 멤버입니다</p>' : ''}
-      <div class="m-sheet-actions">${st.pick[slot] ? '<button type="button" class="m-btn" data-clear="1"><span>선택 해제</span></button>' : ''}<button type="button" class="m-btn" data-close="1"><span>닫기</span></button></div>`);
+      <div class="m-sheet-actions">${chosen.length ? '<button type="button" class="m-btn" data-clear="1"><span>선택 해제</span></button>' : ''}<button type="button" class="m-btn" data-close="1"><span>완료</span></button></div>`, { onClose: apply });
+    const sync = () => {
+      el.querySelectorAll('[data-id]').forEach((c) => c.classList.toggle('on-sel', chosen.includes(Number(c.dataset.id))));
+      el.querySelector('[data-count]').textContent = `${chosen.length}/2 선택됨${chosen.length ? ' · ' + chosen.map((id) => member(id)?.name ?? '?').join(', ') : ''}`;
+    };
+    sync();
     el.querySelector('.m-search').addEventListener('input', (e) => {
       const q = e.target.value.trim().toLowerCase();
       el.querySelectorAll('[data-id]').forEach((chip) => { chip.hidden = Boolean(q) && !chip.dataset.q.includes(q); });
     });
     el.addEventListener('click', (e) => {
       const chip = e.target.closest('[data-id]');
-      if (chip && !chip.disabled) {
-        st.pick[slot] = Number(chip.dataset.id);
-        close();
-        draw();
-        const next = SLOTS[SLOTS.indexOf(slot) + 1];
-        if (next && !st.pick[next]) pickPlayer(next); // 다음 빈 칸으로 이어서 선택
-      } else if (e.target.closest('[data-clear]')) { st.pick[slot] = 0; close(); draw(); }
+      if (chip) {
+        if (chip.disabled) return;
+        const id = Number(chip.dataset.id);
+        if (chosen.includes(id)) chosen = chosen.filter((x) => x !== id);
+        else { chosen.push(id); if (chosen.length > 2) chosen.shift(); }
+        sync();
+        if (chosen.length === 2) close();
+      } else if (e.target.closest('[data-clear]')) { chosen = []; close(); }
       else if (e.target.closest('[data-close]')) close();
     });
   }
@@ -133,9 +151,9 @@ export function render(host, ctx) {
   }
 
   host.onclick = (e) => {
-    const t = e.target.closest('[data-slot],[data-step],[data-set],[data-del],[data-act],#f-save');
+    const t = e.target.closest('[data-team],[data-step],[data-set],[data-del],[data-act],#f-save');
     if (!t) return;
-    if (t.dataset.slot) pickPlayer(t.dataset.slot);
+    if (t.dataset.team) pickTeam(t.dataset.team);
     else if (t.dataset.step) { const [k, d] = t.dataset.step.split(':'); setScore(k, st[k] + Number(d)); }
     else if (t.dataset.set) { const [k, v] = t.dataset.set.split(':'); setScore(k, Number(v)); }
     else if (t.dataset.del) removeGame(Number(t.dataset.del));

@@ -9,7 +9,7 @@ const links = [
   ['dashboard','speedometer2','대시보드','index.html'],['members','people','멤버','members.html'],
   ['games','controller','경기 입력','games.html'],['match','clipboard-check','출석&짝','match.html'],
   ['stats','bar-chart','통계','stats.html'],['analysis','graph-up','분석','analysis.html'],
-  ['notices','megaphone','공지','notices.html'],['admin','gear','관리','admin.html'],
+  ['notices','megaphone','공지','notices.html'],['mobile','phone','모바일','m/'],['admin','gear','관리','admin.html'],
 ];
 let layoutReady = false;
 let authUnsubscribe = null;
