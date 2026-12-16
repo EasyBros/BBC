@@ -34,6 +34,16 @@ export async function signInClub(password) {
   return data.session;
 }
 
+// 비밀번호 없는 게스트 로그인 (Supabase 익명 로그인). 접근 규칙은 로그인한 사용자(authenticated)면 허용이라 그대로 동작한다.
+export async function signInGuest() {
+  const client = getSupabase();
+  const { data, error } = await client.auth.signInAnonymously();
+  if (error) throw error;
+  adminUserId = null;
+  window.dispatchEvent(new Event('bbc:auth-changed'));
+  return data.session;
+}
+
 export async function signInAdmin(password) {
   const client = getSupabase();
   if (await getSession()) await client.auth.signOut();
@@ -77,7 +87,38 @@ export async function ensureAdmin() {
   if (!(await isAdmin())) throw new Error('관리자 권한이 필요합니다.');
 }
 
-export function mountLoginOverlay({ onLogin } = {}) {
+// 자동 로그인: assets/js/auto-login.js 설정에 따라 로그인 화면 없이 들어간다.
+//  - GUEST_LOGIN = true : 비밀번호 없이 게스트(익명) 로그인
+//  - AUTO_LOGIN_PASSWORD : 값이 있으면 동호회 계정 비밀번호로 로그인
+// 둘 다 실패하거나 설정이 없으면 기존 로그인 화면을 보여 준다.
+let autoLoginRunning = false;
+
+async function tryAutoLogin() {
+  let settings = {};
+  try { settings = await import('./auto-login.js'); } catch { return false; }
+  if (settings.GUEST_LOGIN) {
+    try { await signInGuest(); return true; } catch (error) {
+      window.__guestLoginError = error;
+      console.warn('게스트 로그인에 실패했습니다.', error?.code || '', error?.message || error);
+    }
+  }
+  if (settings.AUTO_LOGIN_PASSWORD) {
+    try { await signInClub(settings.AUTO_LOGIN_PASSWORD); return true; } catch { return false; }
+  }
+  return false;
+}
+
+export function mountLoginOverlay(options = {}) {
+  if (autoLoginRunning) return null;
+  autoLoginRunning = true;
+  tryAutoLogin()
+    .then(async (ok) => { if (ok) await options.onLogin?.(); else renderLoginOverlay(options); })
+    .catch(() => renderLoginOverlay(options))
+    .finally(() => { autoLoginRunning = false; });
+  return null;
+}
+
+function renderLoginOverlay({ onLogin } = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'auth-overlay';
   wrap.setAttribute('role', 'dialog');
