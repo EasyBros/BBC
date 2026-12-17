@@ -177,3 +177,7 @@ html.theme-dark .king-display img { filter:brightness(1.55) contrast(1.08) satur
 .grade-image { display:inline-block; width:86px; height:40px; object-fit:contain; vertical-align:middle; }
 /* Member grade uses the same emoji labels as the grade selector. */
 .grade-emoji { display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border:1px solid var(--border); border-radius:999px; color:var(--text); background:color-mix(in srgb,var(--primary) 10%,transparent); font-weight:700; white-space:nowrap; }
+
+/* 히트맵: 셀 배경이 밝은 색이라 어두운 글자를 쓰고, 숫자를 더 크게 표시 */
+.heatmap-table td[style*="background"] { font-size:13px; font-weight:700; }
+.heatmap-table td[style*="background"] small { font-size:11px; font-weight:500; opacity:.8; }

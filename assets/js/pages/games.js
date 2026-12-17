@@ -2,6 +2,7 @@ import { callRpc, loadAll } from '../data.js';
 import { findDuplicates, gameSignature, parseGames } from '../parser.js';
 import { dateWithWeekday, escapeHtml, today } from '../util.js';
 import { gradeEmoji } from '../grade-ui.js?v=78e4aef';
+import { mountTeamPickers } from '../team-picker.js?v=tp1';
 
 const host=document.querySelector('#games-placeholder');const safe=escapeHtml;
 let data;let sessionId;let editingId=null;let batch=[];let existingSignatures=new Set();
@@ -22,7 +23,7 @@ function build(){
  select.addEventListener('change',()=>{sessionId=select.value;history.replaceState(null,'',`games.html?session=${encodeURIComponent(sessionId)}`);cancelEdit();draw();});
  document.querySelector('#game-form').addEventListener('submit',saveGame);document.querySelector('#cancel-edit').addEventListener('click',cancelEdit);
  document.querySelector('#analyze-batch').addEventListener('click',analyzeBatch);document.querySelector('#save-batch').addEventListener('click',saveBatch);
- fillPlayers();draw();
+ fillPlayers();mountTeamPickers({form:document.querySelector('#game-form'),getMembers:activeMembers,emoji:gradeEmoji,esc:safe});draw();
 }
 function fillPlayers(){document.querySelectorAll('#game-form select').forEach((select)=>{const current=select.value;select.innerHTML='<option value="">선수 선택...</option>'+activeMembers().map((member)=>`<option value="${safe(member.id)}">${gradeEmoji(member.grade)} ${safe(member.name)}${member.nickname?` (${safe(member.nickname)})`:''}</option>`).join('');if(current)select.value=current;});}
 function draw(){const session=data.sessions.find((row)=>String(row.id)===String(sessionId));const games=sessionGames();document.querySelector('#session-summary').textContent=session?`${dateWithWeekday(session.date)} — ${games.length}경기 기록됨`:'';

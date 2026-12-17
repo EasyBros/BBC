@@ -2,6 +2,7 @@ import { filterBy } from '../../../assets/js/data.js';
 import { analysis, pairStats } from '../../../assets/js/stats.js';
 import { escapeHtml as esc, formatPercent } from '../../../assets/js/util.js';
 import { openSheet } from '../ui.js';
+import { gradeOf } from '../grade.js';
 
 const read = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* 저장 불가 환경 */ } };
@@ -11,6 +12,7 @@ const chips = (list, key, cur) => `<div class="m-chiprow">${list.map(([v, label]
 
 export function render(host, ctx) {
   const { data, season } = ctx;
+  const g = gradeOf(data);
   const st = { scope: season ? 'season' : 'all', member: 0, sort: 'rate', period: '10', minGames: 5 };
   const base = () => filterBy({ grade: 'all', seasonId: st.scope === 'season' && season ? season.id : 'all' }, data);
 
@@ -24,7 +26,7 @@ export function render(host, ctx) {
   function partnersHtml(partners) {
     const rows = partners.slice().sort((x, y) => (st.sort === 'games' ? y.played - x.played || y.rate - x.rate : y.rate - x.rate || y.played - x.played));
     return `${chips([['rate', '보정승률 순'], ['games', '경기수 순']], 'sort', st.sort)}${chips([[3, '3경기+'], [5, '5경기+'], [10, '10경기+']], 'min', st.minGames)}
-      ${rows.length ? rows.map((p) => `<div class="m-prow${p.played < st.minGames ? ' dim' : ''}"><span class="m-pname">${esc(p.name)}</span>
+      ${rows.length ? rows.map((p) => `<div class="m-prow${p.played < st.minGames ? ' dim' : ''}"><span class="m-pname">${g(p.id)}${esc(p.name)}</span>
         <div class="m-pbar"><i style="width:${Math.max(2, p.rate)}%;background:${colorOf(p.rate)}"></i></div><b>${formatPercent(p.rate)}</b>
         <small>${p.won}승 ${p.lost}패 · ${p.played}경기${p.played < st.minGames ? ' · 경기 수 적음' : ''}</small></div>`).join('') : '<p class="m-empty-text">복식 기록이 없습니다.</p>'}`;
   }
@@ -101,11 +103,11 @@ export function render(host, ctx) {
     const me = members.find((m) => m.id === st.member);
     const pts = chartPoints(analysis(b, 10, st.member).timeline);
     const partners = pairStats(b).filter((p) => p.member1_id === st.member || p.member2_id === st.member).map((p) => ({
-      name: p.member1_id === st.member ? p.member2_name : p.member1_name, played: p.played, won: p.won, lost: p.lost, rate: p.adj_win_rate,
+      id: p.member1_id === st.member ? p.member2_id : p.member1_id, name: p.member1_id === st.member ? p.member2_name : p.member1_name, played: p.played, won: p.won, lost: p.lost, rate: p.adj_win_rate,
     }));
     const sec = (i, title, body) => `<details class="m-acc"${(opened.length ? opened[i] : i === 0) ? ' open' : ''}><summary>${title}</summary><div class="m-acc-body">${body}</div></details>`;
     host.innerHTML = `${season ? chips([['season', season.name], ['all', '전체 기간']], 'scope', st.scope) : ''}
-      <button type="button" class="m-btn m-pick" data-pick="1"><span>${esc(me.display_name)} <small class="m-sub">${me.played}경기 · 선수 바꾸기</small></span><i class="bi bi-chevron-down"></i></button>
+      <button type="button" class="m-btn m-pick" data-pick="1"><span>${g(me.id)}${esc(me.display_name)} <small class="m-sub">${me.played}경기 · 선수 바꾸기</small></span><i class="bi bi-chevron-down"></i></button>
       ${sec(0, '파트너 궁합', partnersHtml(partners))}
       ${sec(1, '승률 추이', `${chips([['10', '최근 10경기'], ['30', '1개월'], ...(season ? [['season', '시즌']] : []), ['all', '전체']], 'period', st.period)}${chartHtml(pts)}`)}
       ${sec(2, '파트너 궁합 거미줄', radarHtml(me, partners))}`;
@@ -115,7 +117,7 @@ export function render(host, ctx) {
   function pickMember() {
     const members = analysis(base(), 10, null).members.slice().sort((x, y) => y.played - x.played || String(x.display_name).localeCompare(String(y.display_name), 'ko'));
     const { el, close } = openSheet(`<h3 class="m-sheet-title">선수 선택</h3><input class="m-search" type="search" placeholder="이름 검색" aria-label="이름 검색">
-      <div class="m-chips">${members.map((m) => `<button type="button" class="m-chip lg${m.id === st.member ? ' on-sel' : ''}" data-id="${m.id}" data-q="${esc(String(m.display_name).toLowerCase())}">${esc(m.display_name)} <small>${m.played}</small></button>`).join('')}</div>`);
+      <div class="m-chips">${members.map((m) => `<button type="button" class="m-chip lg${m.id === st.member ? ' on-sel' : ''}" data-id="${m.id}" data-q="${esc(String(m.display_name).toLowerCase())}">${g(m.id)}${esc(m.display_name)} <small>${m.played}</small></button>`).join('')}</div>`);
     el.querySelector('.m-search').addEventListener('input', (e) => {
       const q = e.target.value.trim().toLowerCase();
       el.querySelectorAll('[data-id]').forEach((c) => { c.hidden = Boolean(q) && !c.dataset.q.includes(q); });

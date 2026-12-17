@@ -1,12 +1,14 @@
 import { callRpc } from '../../../assets/js/data.js';
 import { escapeHtml as esc, today } from '../../../assets/js/util.js';
 import { openSheet, confirmSheet } from '../ui.js';
+import { gradeOf } from '../grade.js';
 
 const SLOTS = ['a1', 'a2', 'b1', 'b2'];
 const clamp = (n) => Math.min(30, Math.max(0, Math.round(n) || 0));
 
 export function render(host, ctx) {
   let data = ctx.data;
+  let g = gradeOf(data);
   const st = { date: today(), pick: { a1: 0, a2: 0, b1: 0, b2: 0 }, a: 0, b: 0, saving: false };
   const member = (id) => data.members.find((m) => m.id === id);
   const session = () => data.sessions.find((s) => s.date === st.date);
@@ -33,7 +35,7 @@ export function render(host, ctx) {
 
   const slotBtn = (k) => {
     const m = member(st.pick[k]);
-    return `<button type="button" class="m-slot${m ? '' : ' empty'}" data-team="${k[0]}">${m ? esc(m.name) : '선수 선택'}</button>`;
+    return `<button type="button" class="m-slot${m ? '' : ' empty'}" data-team="${k[0]}">${m ? g(m.id) + esc(m.name) : '선수 선택'}</button>`;
   };
   const team = (k, label) => `<div class="m-team"><h2 class="m-h">${label}</h2>
     <div class="m-slots">${slotBtn(k + '1')}${slotBtn(k + '2')}</div>
@@ -41,7 +43,7 @@ export function render(host, ctx) {
     <input id="s-${k}" type="text" inputmode="numeric" pattern="[0-9]*" value="${st[k]}" aria-label="${label} 점수">
     <button type="button" class="m-step" data-step="${k}:1" aria-label="${label} 점수 올리기">+</button>
     <button type="button" class="m-chip" data-set="${k}:21">21점</button></div></div>`;
-  const names = (ids) => ids.map((id) => esc(member(id)?.name ?? '?')).join('·');
+  const names = (ids) => ids.map((id) => g(id) + esc(member(id)?.name ?? '?')).join('·');
 
   function draw() {
     const list = games();
@@ -81,7 +83,7 @@ export function render(host, ctx) {
     const present = new Set(data.attendance.filter((r) => s && r.session_id === s.id).map((r) => r.member_id));
     const members = data.members.filter((m) => m.is_active !== false)
       .sort((x, y) => (present.has(y.id) - present.has(x.id)) || String(x.name).localeCompare(String(y.name), 'ko'));
-    const chips = members.map((m) => `<button type="button" class="m-chip lg${present.has(m.id) ? ' on' : ''}" data-id="${m.id}" data-q="${esc(`${m.name} ${m.nickname || ''}`.toLowerCase())}"${otherIds.has(m.id) ? ' disabled' : ''}>${esc(m.name)}</button>`).join('');
+    const chips = members.map((m) => `<button type="button" class="m-chip lg${present.has(m.id) ? ' on' : ''}" data-id="${m.id}" data-q="${esc(`${m.name} ${m.nickname || ''}`.toLowerCase())}"${otherIds.has(m.id) ? ' disabled' : ''}>${g(m.id)}${esc(m.name)}</button>`).join('');
     const label = team === 'a' ? 'A팀' : 'B팀';
     let closedByApply = false;
     const apply = () => {
@@ -99,7 +101,7 @@ export function render(host, ctx) {
       <div class="m-sheet-actions">${chosen.length ? '<button type="button" class="m-btn" data-clear="1"><span>선택 해제</span></button>' : ''}<button type="button" class="m-btn" data-close="1"><span>완료</span></button></div>`, { onClose: apply });
     const sync = () => {
       el.querySelectorAll('[data-id]').forEach((c) => c.classList.toggle('on-sel', chosen.includes(Number(c.dataset.id))));
-      el.querySelector('[data-count]').textContent = `${chosen.length}/2 선택됨${chosen.length ? ' · ' + chosen.map((id) => member(id)?.name ?? '?').join(', ') : ''}`;
+      el.querySelector('[data-count]').textContent = `${chosen.length}/2 선택됨${chosen.length ? ' · ' + chosen.map((id) => g(id) + (member(id)?.name ?? '?')).join(', ') : ''}`;
     };
     sync();
     el.querySelector('.m-search').addEventListener('input', (e) => {
@@ -131,7 +133,7 @@ export function render(host, ctx) {
         p_session_id: s.id, p_team_a_name: 'A팀', p_team_b_name: 'B팀',
         p_team_a: ids.slice(0, 2), p_team_b: ids.slice(2), p_score_a: st.a, p_score_b: st.b, p_comment: null,
       });
-      data = await ctx.reload();
+      data = await ctx.reload(); g = gradeOf(data);
       ctx.toast(`경기 #${games().length} 저장됨`, 'success');
       st.a = 0; st.b = 0; // 선수는 그대로 두고 점수만 초기화 (같은 멤버로 계속 입력)
     } catch (error) {
@@ -144,7 +146,7 @@ export function render(host, ctx) {
     if (!await confirmSheet(`경기 #${index}을 삭제할까요?`, '삭제')) return;
     try {
       await callRpc('delete_game', { p_game_id: id });
-      data = await ctx.reload();
+      data = await ctx.reload(); g = gradeOf(data);
       ctx.toast(`경기 #${index} 삭제됨`, 'success');
     } catch (error) { ctx.toast(error.message || '경기를 삭제하지 못했습니다.', 'danger'); }
     draw();
