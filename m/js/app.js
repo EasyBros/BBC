@@ -17,6 +17,7 @@ const ROUTES = {
   analysis: { title: '분석', load: () => import('./views/analysis.js') },
   more: { title: '더보기', load: () => import('./views/more.js') },
   members: { title: '멤버 추가', tab: 'more', load: () => import('./views/members.js') },
+  'member-edit': { title: '멤버 정보 수정', tab: 'more', load: () => import('./views/member-edit.js') },
 };
 
 const host = document.querySelector('#m-content');

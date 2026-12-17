@@ -11,6 +11,7 @@ function setTheme(theme) {
 export function render(host, ctx) {
   host.innerHTML = `<div class="m-list">
     <a class="m-btn" href="#/members"><span>멤버 추가</span><i class="bi bi-person-plus"></i></a>
+    <a class="m-btn" href="#/member-edit"><span>멤버 정보 수정 (닉네임 등)</span><i class="bi bi-person-gear"></i></a>
     <button class="m-btn" id="m-theme" type="button"><span>화면 테마 바꾸기 (다크/라이트)</span><i class="bi bi-sun"></i></button>
     <a class="m-btn" id="m-pc" href="../index.html"><span>PC 버전 보기</span><i class="bi bi-display"></i></a>
     ${(AUTO_LOGIN_PASSWORD || GUEST_LOGIN) ? '' : '<button class="m-btn danger" id="m-signout" type="button"><span>로그아웃</span><i class="bi bi-box-arrow-right"></i></button>'}
