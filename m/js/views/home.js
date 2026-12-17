@@ -10,7 +10,7 @@ export function render(host, ctx) {
   const last = dash.recent_sessions[0];
   const day = dash.today_highlights || dailyHighlights(all)[0];
   const sb = filterBy({ grade: 'all', seasonId: season ? season.id : 'all' }, data);
-  const top = memberStats(sb).filter((r) => r.played >= 15)
+  const top = memberStats(sb).filter((r) => r.played >= 10)
     .sort((x, y) => y.adj_win_rate - x.adj_win_rate || y.played - x.played).slice(0, 5);
 
   const summary = last
@@ -22,5 +22,5 @@ export function render(host, ctx) {
     ${day ? `<section class="m-card"><h2 class="m-h">${esc(day.date)} 하이라이트</h2>${cardsHtml(dayItems(day))}</section>` : ''}
     <section class="m-card"><h2 class="m-h">${esc(season ? season.name : '전체')} 보정 승률 TOP 5</h2>${
       top.length ? top.map((r, i) => `<div class="m-rank${i < 3 ? ' top' : ''}"><span class="m-rk">${i + 1}</span><div class="m-rname"><b>${esc(r.display_name)}</b><small>${r.won}승 ${r.lost}패 · ${r.played}경기</small></div><strong class="m-rval">${formatPercent(r.adj_win_rate)}</strong></div>`).join('')
-        : '<p class="m-empty-text">15경기 이상 뛴 멤버가 아직 없습니다.</p>'}</section>`;
+        : '<p class="m-empty-text">10경기 이상 뛴 멤버가 아직 없습니다.</p>'}</section>`;
 }

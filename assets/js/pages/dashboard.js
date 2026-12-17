@@ -46,7 +46,7 @@ function renderHighlights(data, stats) {
 function renderRankings(data, stats) {
   const members=memberStats(data);
   const pairs=pairStats(data);
-  const eligible=members.filter((m)=>m.played>=15).sort((a,b)=>b.adj_win_rate-a.adj_win_rate||b.win_rate-a.win_rate||b.won-a.won||b.played-a.played).slice(0,5);
+  const eligible=members.filter((m)=>m.played>=10).sort((a,b)=>b.adj_win_rate-a.adj_win_rate||b.win_rate-a.win_rate||b.won-a.won||b.played-a.played).slice(0,5);
   const points=[...members].sort((a,b)=>b.bbc_point-a.bbc_point||b.played-a.played).slice(0,5);
   const pairList=pairs.filter((p)=>p.played>=2).slice(0,5);
   const attendance=[...members].sort((a,b)=>b.attendance_rate-a.attendance_rate).slice(0,5);
@@ -60,7 +60,7 @@ function renderRankings(data, stats) {
   const recentRows=stats.recent_sessions.map((s)=>`<a class="rank-row recent-row" href="games.html?session=${encodeURIComponent(s.id)}"><span>${safe(s.date)}</span><small>${safe(s.location||'장소 미정')} · 참석 ${s.attendee_count}명 · 경기 ${s.game_count}개</small><strong>상세 →</strong></a>`).join('');
   $('#ranking-cards').innerHTML=[
     card('BBC 포인트 TOP 5','⭐','stats.html?tab=bbc',pointRows,'승 3점 · 패 1점'),
-    card('개인 승률 TOP 5','🏆','stats.html?tab=winrate',winRows,'보정승률 기준 · 15경기 이상부터 순위'),
+    card('개인 승률 TOP 5','🏆','stats.html?tab=winrate',winRows,'보정승률 기준 · 10경기 이상부터 순위'),
     card('복식 조 승률 TOP 5','👥','stats.html?tab=pairs',pairRows,'보정승률 기준'),
     card('출석률 TOP 5','📅','stats.html?tab=attendance',attendanceRows,'경기 참가일 ÷ 평일 수'),
     card('어깨 깡패 TOP 5','🥇','stats.html?tab=winner',winnerRows,'하루 최고 보정승률에 오른 횟수'),

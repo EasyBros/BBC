@@ -55,7 +55,7 @@ function settingsValue(settings, key, fallback) {
   try { return typeof row.value === 'string' ? JSON.parse(row.value) : row.value; } catch { return row.value; }
 }
 
-export function adjustedWinRate(won, played) { return round1(ratio(won, played, 7.5, 15)); }
+export function adjustedWinRate(won, played) { return round1(ratio(won, played, 5, 10)); }
 export function adjustedPairWinRate(won, played) { return round1(ratio(won, played, 2.5, 5)); }
 export function winRate(won, played) { return round1(ratio(won, played)); }
 export function bbcPoint(won, lost) { return Number(won) * 3 + Number(lost); }

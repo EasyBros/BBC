@@ -28,11 +28,11 @@ export function render(host, ctx) {
         rows = ms.filter((r) => r.played > 0).sort((x, y) => y.bbc_point - x.bbc_point || y.won - x.won)
           .map((r) => ({ name: r.display_name, sub: `${r.won}승 ${r.lost}패 · ${r.played}경기`, val: `${r.bbc_point}점` }));
       } else {
-        rows = ms.filter((r) => r.played >= 15).sort((x, y) => y.adj_win_rate - x.adj_win_rate || y.played - x.played)
+        rows = ms.filter((r) => r.played >= 10).sort((x, y) => y.adj_win_rate - x.adj_win_rate || y.played - x.played)
           .map((r) => ({ name: r.display_name, sub: `${r.won}승 ${r.lost}패 · ${r.played}경기 · 승률 ${formatPercent(r.win_rate)}`, val: formatPercent(r.adj_win_rate) }));
       }
     }
-    const note = { win: '보정 승률 · 15경기부터 순위를 매깁니다', bbc: '승리 3점, 패배 1점', pair: '복식 보정 승률 · 5경기부터 순위를 매깁니다' }[st.metric];
+    const note = { win: '보정 승률 · 10경기부터 순위를 매깁니다', bbc: '승리 3점, 패배 1점', pair: '복식 보정 승률 · 5경기부터 순위를 매깁니다' }[st.metric];
     return `<p class="m-hint">${note}</p>${rows.length ? rows.map((r, i) => `<div class="m-rank${i < 3 ? ' top' : ''}"><span class="m-rk">${i + 1}</span><div class="m-rname"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></div><strong class="m-rval">${esc(r.val)}</strong></div>`).join('') : '<p class="m-empty-text">표시할 기록이 없습니다.</p>'}`;
   }
 
